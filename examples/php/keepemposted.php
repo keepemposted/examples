@@ -15,8 +15,11 @@ class KeepEmPostedApiError extends Exception
     }
 }
 
-/** Call a path under /v1 and return the decoded JSON as an array (null when there is no body). */
-function kep_request(string $method, string $path, array $params = [], ?array $body = null, ?string $idempotencyKey = null): ?array
+/**
+ * Call a path under /v1 and return the decoded JSON as an array (null when there is no body).
+ * $raw is sent as the whole body, such as a file's bytes.
+ */
+function kep_request(string $method, string $path, array $params = [], ?array $body = null, ?string $idempotencyKey = null, ?string $raw = null): ?array
 {
     $base = rtrim(getenv('KEEPEMPOSTED_API_URL') ?: 'https://api.keepemposted.com', '/');
     $apiKey = getenv('KEEPEMPOSTED_API_KEY') ?: null;
@@ -31,6 +34,9 @@ function kep_request(string $method, string $path, array $params = [], ?array $b
     if ($body !== null) {
         $headers[] = 'Content-Type: application/json';
     }
+    if ($raw !== null) {
+        $headers[] = 'Content-Type: application/octet-stream';
+    }
     if ($idempotencyKey !== null) {
         $headers[] = "Idempotency-Key: $idempotencyKey";
     }
@@ -41,7 +47,7 @@ function kep_request(string $method, string $path, array $params = [], ?array $b
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_HTTPHEADER => $headers,
         CURLOPT_USERAGENT => 'keepemposted-examples-php',
-        CURLOPT_TIMEOUT => 60,
+        CURLOPT_TIMEOUT => $raw === null ? 60 : 600,
         CURLOPT_HEADERFUNCTION => function ($curl, $line) use (&$retryAfter) {
             if (stripos($line, 'retry-after:') === 0) {
                 $retryAfter = trim(substr($line, 12));
@@ -51,6 +57,9 @@ function kep_request(string $method, string $path, array $params = [], ?array $b
     ]);
     if ($body !== null) {
         curl_setopt($curl, CURLOPT_POSTFIELDS, json_encode($body, JSON_THROW_ON_ERROR));
+    }
+    if ($raw !== null) {
+        curl_setopt($curl, CURLOPT_POSTFIELDS, $raw);
     }
     $answer = curl_exec($curl);
     if ($answer === false) {
@@ -68,6 +77,19 @@ function kep_request(string $method, string $path, array $params = [], ?array $b
 function kep_get(string $path, array $params = []): ?array
 {
     return kep_request('GET', $path, $params);
+}
+
+/**
+ * Upload a picture or a video from this computer: its bytes are the whole body, and no
+ * public address is needed. Returns the answer, with the file in media.
+ */
+function kep_upload(string $path, ?string $altText = null): ?array
+{
+    $bytes = file_get_contents($path);
+    if ($bytes === false) {
+        throw new RuntimeException("Cannot read $path");
+    }
+    return kep_request('POST', '/media', ['name' => basename($path), 'alt_text' => $altText], null, null, $bytes);
 }
 
 function kep_post(string $path, array $body, ?string $idempotencyKey = null): ?array

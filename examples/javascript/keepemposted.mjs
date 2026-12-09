@@ -1,5 +1,7 @@
 // Minimal client for the Keep 'em Posted API. No dependencies, Node 18+ (built-in fetch).
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { basename } from "node:path";
 
 const BASE_URL = (process.env.KEEPEMPOSTED_API_URL ?? "https://api.keepemposted.com").replace(/\/+$/, "");
 
@@ -18,7 +20,8 @@ export class ApiError extends Error {
 }
 
 // Call a path under /v1 and return the decoded JSON (null when there is no body).
-export async function request(method, path, { params, body, idempotencyKey } = {}) {
+// raw is sent as the whole body, such as a file's bytes.
+export async function request(method, path, { params, body, idempotencyKey, raw } = {}) {
   const apiKey = process.env.KEEPEMPOSTED_API_KEY;
   if (!apiKey) {
     console.error("Set KEEPEMPOSTED_API_KEY to an API key (app.keepemposted.com, Settings, API keys).");
@@ -34,9 +37,11 @@ export async function request(method, path, { params, body, idempotencyKey } = {
     "User-Agent": "keepemposted-examples-node",
   };
   if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (raw !== undefined) headers["Content-Type"] = "application/octet-stream";
   if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
 
-  const response = await fetch(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const sent = raw !== undefined ? raw : body === undefined ? undefined : JSON.stringify(body);
+  const response = await fetch(url, { method, headers, body: sent });
   const text = await response.text();
   if (!response.ok) {
     let error;
@@ -52,6 +57,11 @@ export async function request(method, path, { params, body, idempotencyKey } = {
 
 export const get = (path, params) => request("GET", path, { params });
 export const post = (path, body, idempotencyKey) => request("POST", path, { body, idempotencyKey });
+
+// Upload a picture or a video from this computer: its bytes are the whole body, and no
+// public address is needed. Returns the answer, with the file in media.
+export const upload = async (path, altText) =>
+  request("POST", "/media", { params: { name: basename(path), alt_text: altText }, raw: await readFile(path) });
 
 // A fresh key for one new post. If the request times out, send it again with the same
 // key: you get the post that was already made, never a second one.

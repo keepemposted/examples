@@ -27,8 +27,9 @@ class ApiError(Exception):
         self.retry_after = retry_after
 
 
-def request(method, path, params=None, body=None, idempotency_key=None):
-    """Call a path under /v1 and return the decoded JSON (None when there is no body)."""
+def request(method, path, params=None, body=None, idempotency_key=None, raw=None):
+    """Call a path under /v1 and return the decoded JSON (None when there is no body).
+    raw is bytes sent as the whole body, such as a file's."""
     key = os.environ.get("KEEPEMPOSTED_API_KEY")
     if not key:
         sys.exit("Set KEEPEMPOSTED_API_KEY to an API key (app.keepemposted.com, Settings, API keys).")
@@ -41,11 +42,14 @@ def request(method, path, params=None, body=None, idempotency_key=None):
     if body is not None:
         data = json.dumps(body).encode("utf-8")
         headers["Content-Type"] = "application/json"
+    if raw is not None:
+        data = raw
+        headers["Content-Type"] = "application/octet-stream"
     if idempotency_key:
         headers["Idempotency-Key"] = idempotency_key
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
     try:
-        with urllib.request.urlopen(req, timeout=60) as response:
+        with urllib.request.urlopen(req, timeout=60 if raw is None else 600) as response:
             raw = response.read()
             return json.loads(raw) if raw else None
     except urllib.error.HTTPError as error:
@@ -64,6 +68,14 @@ def get(path, params=None):
 
 def post(path, body=None, idempotency_key=None):
     return request("POST", path, body=body, idempotency_key=idempotency_key)
+
+
+def upload(path, alt_text=None):
+    """Upload a picture or a video from this computer: its bytes are the whole body,
+    and no public address is needed. Returns the answer, with the file in media."""
+    with open(path, "rb") as file:
+        data = file.read()
+    return request("POST", "/media", params={"name": os.path.basename(path), "alt_text": alt_text}, raw=data)
 
 
 def new_idempotency_key():

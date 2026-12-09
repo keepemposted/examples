@@ -88,7 +88,7 @@ python examples/python/create_post.py WHEN "TEXT" ACCOUNT_ID [ACCOUNT_ID ...]
 | See the workspace, its approval rule and its credits | `GET /v1/workspace` | [workspace.sh](examples/curl/workspace.sh) | [workspace.py](examples/python/workspace.py) | [workspace.mjs](examples/javascript/workspace.mjs) | [workspace.php](examples/php/workspace.php) |
 | List the accounts and the kinds of post each takes | `GET /v1/accounts` | [accounts.sh](examples/curl/accounts.sh) | [accounts.py](examples/python/accounts.py) | [accounts.mjs](examples/javascript/accounts.mjs) | [accounts.php](examples/php/accounts.php) |
 | Write a post for several accounts and schedule it | `POST /v1/posts` | [create-post.sh](examples/curl/create-post.sh) | [create_post.py](examples/python/create_post.py) | [create-post.mjs](examples/javascript/create-post.mjs) | [create-post.php](examples/php/create-post.php) |
-| Post a picture from a web address, with alt text | `POST /v1/media/from-url`, `POST /v1/posts` | [post-with-picture.sh](examples/curl/post-with-picture.sh) | [post_with_picture.py](examples/python/post_with_picture.py) | [post-with-picture.mjs](examples/javascript/post-with-picture.mjs) | [post-with-picture.php](examples/php/post-with-picture.php) |
+| Post a picture from your computer or a web address, with alt text | `POST /v1/media` or `POST /v1/media/from-url`, `POST /v1/posts` | [post-with-picture.sh](examples/curl/post-with-picture.sh) | [post_with_picture.py](examples/python/post_with_picture.py) | [post-with-picture.mjs](examples/javascript/post-with-picture.mjs) | [post-with-picture.php](examples/php/post-with-picture.php) |
 | See what waits for approval and what is scheduled | `GET /v1/posts` | [upcoming.sh](examples/curl/upcoming.sh) | [upcoming.py](examples/python/upcoming.py) | [upcoming.mjs](examples/javascript/upcoming.mjs) | [upcoming.php](examples/php/upcoming.php) |
 | See how the posts that went out are doing | `GET /v1/results` | [results.sh](examples/curl/results.sh) | [results.py](examples/python/results.py) | [results.mjs](examples/javascript/results.mjs) | [results.php](examples/php/results.php) |
 
@@ -111,7 +111,7 @@ TikTok     @acme.clips              3985a510-b9ed-47ef-835f-9a950a06eef3
 ```
 
 ```
-$ node examples/javascript/post-with-picture.mjs 2026-11-28T10:30 https://keepemposted.com/opengraph-image \
+$ node examples/javascript/post-with-picture.mjs 2026-11-28T10:30 poster.png \
     "A poster that reads: Twenty accounts. One schedule." \
     "Twenty accounts, one schedule. How we plan a month of posts in an hour: link in bio." \
     d9510dd3-0494-44d0-85b6-c9ac288c2026 6d271698-01ec-4c23-98dc-95d81de3c620
@@ -162,7 +162,7 @@ Everything is under `https://api.keepemposted.com/v1`.
 | `POST /deliveries/{delivery_id}/unschedule` | Take it back to a draft so it can be changed |
 | `POST /deliveries/{delivery_id}/cancel` | Do not post it to this account |
 | `GET /media` | The workspace's images and videos |
-| `POST /media` | Upload an image or a video (`multipart/form-data`, field `file`) |
+| `POST /media` | Upload an image or a video from your computer: the file's bytes as the whole body (`name` and `alt_text` in the query), or `multipart/form-data` with the file in the field `file` |
 | `POST /media/from-url` | Add an image or a video from a public https address |
 | `PATCH /media/{media_id}` | Set a file's alt text |
 | `GET /ideas`, `POST /ideas`, `PATCH /ideas/{idea_id}` | The backlog of things worth posting about |
@@ -195,7 +195,7 @@ Errors have one shape, with a stable code:
 
 ## Use Keep 'em Posted from an AI agent
 
-Keep 'em Posted has an MCP server at `https://mcp.keepemposted.com/mcp`. Claude, ChatGPT, Claude Code, VS Code and other MCP clients sign in with OAuth and can read your accounts and each brand's voice, write posts fitted to each platform and put them in your queue for you to approve. See [the setup and the 23 tools](docs/mcp.md).
+Keep 'em Posted has an MCP server at `https://mcp.keepemposted.com/mcp`. Claude, ChatGPT, Claude Code, VS Code and other MCP clients sign in with OAuth and can read your accounts and each brand's voice, write posts fitted to each platform and put them in your queue for you to approve. See [the setup and the 24 tools](docs/mcp.md).
 
 ## Documentation
 

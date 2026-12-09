@@ -68,7 +68,7 @@ Some things are a person's call and have no tool: approving a post, sending a fa
 
 ## Tools
 
-The server has 23 tools. Every write goes through the same operations the app uses, so the platform checks, the approval rule and the credits apply exactly as they do there.
+The server has 24 tools. Every write goes through the same operations the app uses, so the platform checks, the approval rule and the credits apply exactly as they do there.
 
 | Tool | What it does | Scope |
 |---|---|---|
@@ -89,6 +89,7 @@ The server has 23 tools. Every write goes through the same operations the app us
 | `cancel_delivery` | Stop a post for good on one account | `posts:write` |
 | `add_note` | Leave a note on a post for the people of the workspace | `posts:write` |
 | `list_media` | The workspace's images and videos, newest first | `posts:read` |
+| `upload_media` | Add an image or a video from the computer the agent runs on: gives an address the agent sends the file to (`curl -T poster.png '<upload_url>'`), and that answers with the stored file | `posts:write` |
 | `add_media_from_url` | Fetch an image or a video from a public https address and store it | `posts:write` |
 | `set_media_alt_text` | Describe an image or a video for people who cannot see it | `posts:write` |
 | `list_ideas` | The workspace's backlog of things worth posting about | `posts:read` |
